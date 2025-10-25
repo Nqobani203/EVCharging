@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>EV Charger LCD</title>
+  <link rel="stylesheet" href="EV.css">
+</head>
+<body>
+
+<div class="container" id="otp-screen">
+  <h2>🔒 Enter OTP</h2>
+  <input id="otp" type="text" placeholder="6-digit OTP" />
+  <button id="continue-btn">Continue</button>
+  <div id="otp-error" class="notification" style="display:none;"></div>
+</div>
+
+<div class="container" id="details-screen" style="display:none;">
+  <h2 id="details-title">Booking Details</h2>
+  <p><strong>Email:</strong> <span id="email"></span></p>
+  <p><strong>SOC:</strong> <span id="soc"></span>%</p>
+  <p><strong>Duration:</strong> <span id="duration"></span> min</p>
+  <p><strong>Type:</strong> <span id="type"></span></p>
+  <p><strong>Rate:</strong> R<span id="rate"></span>/kWh</p>
+  <button id="action-btn">Charge</button>
+  <div id="details-error" class="notification" style="display:none;"></div>
+</div>
+
+<script>
+const otpScreen = document.getElementById('otp-screen'),
+      detailsScreen = document.getElementById('details-screen'),
+      otpError = document.getElementById('otp-error'),
+      detailsError = document.getElementById('details-error');
+
+document.getElementById('continue-btn').onclick = async () => {
+  otpError.style.display = 'none';
+  const otp = document.getElementById('otp').value.trim();
+  if(!otp){ otpError.textContent='Enter OTP'; otpError.style.display='block'; return; }
+
+  let res = await fetch('verify_otp_api.php', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({otp})
+  });
+  let j = await res.json();
+  if(j.status!=='success'){
+    otpError.textContent = j.message;
+    otpError.style.display='block';
+    return;
+  }
+  // got booking_id
+  loadDetails(j.booking_id);
+};
+
+async function loadDetails(booking_id){
+  detailsError.style.display = 'none';
+  let res = await fetch('show_details_api.php',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({booking_id})
+  });
+  let j = await res.json();
+  if(j.status!=='success'){
+    detailsError.textContent = j.message;
+    detailsError.style.display='block';
+    return;
+  }
+  // populate and switch screens
+  document.getElementById('email').textContent = j.email;
+  document.getElementById('soc').textContent = j.battery_soc;
+  document.getElementById('duration').textContent = j.duration;
+  document.getElementById('type').textContent = j.charge_type;
+  document.getElementById('rate').textContent = j.rate.toFixed(2);
+  document.getElementById('action-btn').textContent = j.button_label;
+  otpScreen.style.display = 'none';
+  detailsScreen.style.display = 'block';
+}
+</script>
+
+</body>
+</html>

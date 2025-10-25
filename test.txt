@@ -1,0 +1,4 @@
+curl -X POST ^
+  http://localhost/ev/ev_api.php ^
+  -H "Content-Type: application/json" ^
+  -d "{\"otp\":\"456365\"}"
